@@ -166,7 +166,9 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       title: SERVICE_NAME,
       version: SERVICE_VERSION,
       description:
-        "Zero-API-key Brazil CNPJ verification, Global GLEIF LEI corporate lookup, and composite vendor KYB + domain trust auditing via Base USDC (x402) and Streamable HTTP MCP.",
+        "Zero-API-key Brazil CNPJ verification, Global GLEIF LEI corporate lookup, OFAC/UN sanctions screening, and composite vendor KYB + domain trust auditing via Base USDC (x402) and Streamable HTTP MCP.",
+      "x-guidance":
+        "Use FREE GET /api/preview?mode=cnpj|lei|kyb|sanctions first. Use PAID GET /api/entity/cnpj ($0.002), /api/entity/lei ($0.003), /api/entity/kyb ($0.004), or /api/entity/sanctions ($0.05) via Base USDC x402 for full auditable dossiers.",
       contact: {
         name: "gewenbo.eth",
         url: PAYMENT_PORTAL,
@@ -288,6 +290,7 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/mcp": {
         post: {
           summary: "Streamable HTTP MCP endpoint (8 read-only KYB & sanctions verification tools)",
+          security: [],
           responses: { "200": { description: "JSON-RPC 2.0 MCP response" } },
         },
       },
