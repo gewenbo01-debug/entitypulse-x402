@@ -177,12 +177,14 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/api/health": {
         get: {
           summary: "Service health & payment portal metadata",
+          security: [],
           responses: { "200": { description: "Healthy" } },
         },
       },
       "/api/preview": {
         get: {
-          summary: "Free live preview for CNPJ, GLEIF LEI, or composite KYB verification",
+          summary: "Free live preview for CNPJ, GLEIF LEI, Sanctions, or composite KYB verification",
+          security: [],
           parameters: [
             { name: "mode", in: "query", schema: { type: "string", enum: ["cnpj", "lei", "kyb", "sanctions"], default: "cnpj" } },
             { name: "cnpj", in: "query", schema: { type: "string", example: DEFAULT_SAMPLE_CNPJ } },
@@ -197,6 +199,10 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/api/entity/cnpj": {
         get: {
           summary: "Brazil CNPJ Receita Federal & QSA shareholder verification ($0.002 Base USDC)",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.002", currency: "USD" },
+          },
           "x-payment": { scheme: "exact", network: "eip155:8453", amount: PRICING.cnpjAtomic, asset: BASE_USDC_ADDRESS, payTo: PAY_TO_ADDRESS },
           parameters: [
             { name: "cnpj", in: "query", required: false, schema: { type: "string", example: DEFAULT_SAMPLE_CNPJ } },
@@ -214,6 +220,10 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/api/entity/lei": {
         get: {
           summary: "Global GLEIF ISO 17442 LEI corporate lookup ($0.003 Base USDC)",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.003", currency: "USD" },
+          },
           "x-payment": { scheme: "exact", network: "eip155:8453", amount: PRICING.leiAtomic, asset: BASE_USDC_ADDRESS, payTo: PAY_TO_ADDRESS },
           parameters: [
             { name: "lei", in: "query", required: false, schema: { type: "string", example: DEFAULT_SAMPLE_LEI } },
@@ -232,6 +242,10 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/api/entity/kyb": {
         get: {
           summary: "Composite Vendor KYB + DNS/SPF/DMARC/TLS trust dossier ($0.004 Base USDC)",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.004", currency: "USD" },
+          },
           "x-payment": { scheme: "exact", network: "eip155:8453", amount: PRICING.kybAtomic, asset: BASE_USDC_ADDRESS, payTo: PAY_TO_ADDRESS },
           parameters: [
             { name: "cnpj", in: "query", required: false, schema: { type: "string" } },
@@ -252,6 +266,10 @@ export function buildOpenApiSpec(baseUrl = CANONICAL_URL) {
       "/api/entity/sanctions": {
         get: {
           summary: "Official US Treasury OFAC SDN + UN Sanctions & Crypto Wallet Screening ($0.05 Base USDC)",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.05", currency: "USD" },
+          },
           "x-payment": { scheme: "exact", network: "eip155:8453", amount: PRICING.sanctionsAtomic, asset: BASE_USDC_ADDRESS, payTo: PAY_TO_ADDRESS },
           parameters: [
             { name: "query", in: "query", required: false, schema: { type: "string", example: DEFAULT_SAMPLE_SANCTIONS_QUERY } },
