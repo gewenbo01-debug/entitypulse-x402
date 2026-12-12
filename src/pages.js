@@ -7,6 +7,8 @@ import {
   DEFAULT_SAMPLE_CNPJ,
   DEFAULT_SAMPLE_DOMAIN,
   DEFAULT_SAMPLE_LEI,
+  DEFAULT_SAMPLE_SANCTIONS_QUERY,
+  DEFAULT_SAMPLE_SANCTIONS_WALLET,
   ENTITY_GUIDES,
   EVM_PAYMENT_CHAINS,
   GITHUB_REPO_URL,
@@ -119,8 +121,8 @@ export function renderHomePage(baseUrl = CANONICAL_URL) {
   const bodyHtml = `
     <section class="card">
       <span class="pill">x402 Base USDC · From $0.002/call</span>
-      <span class="pill">Brazil CNPJ + Global GLEIF LEI + Domain KYB</span>
-      <span class="pill">Dual-Provider Failover · Zero API Keys</span>
+      <span class="pill">Brazil CNPJ + GLEIF LEI + OFAC/UN Sanctions + KYB</span>
+      <span class="pill">20,643 Sanctions Entries · Zero API Keys</span>
       <h1>Stop Paying $99/mo for Brittle Brazil CNPJ &amp; Global KYB APIs</h1>
       <p>
         Manual corporate onboarding burns hours across Receita Federal portals and slow compliance vendors, while single free CNPJ feeds throttle mid-batch without fallback or email-auth checks.
@@ -150,10 +152,15 @@ export function renderHomePage(baseUrl = CANONICAL_URL) {
         <p class="mono">GET /api/entity/kyb?domain=... · <strong>$0.004 USDC</strong></p>
         <p>Combines official CNPJ/LEI status with SSRF-guarded MX, SPF, DMARC, and TLS certificate checks into a deterministic 0–100 verdict.</p>
       </div>
+      <div class="card">
+        <h2>4. OFAC &amp; UN Sanctions + Wallet</h2>
+        <p class="mono">GET /api/entity/sanctions?query=... · <strong>$0.05 USDC</strong></p>
+        <p>Screen entities, aliases, and EVM/BTC/TRX wallets against 20,643 official US Treasury OFAC SDN &amp; UN Consolidated entries (75% cheaper than $0.20 competitors).</p>
+      </div>
     </section>
 
     <section class="card" id="sandbox">
-      <h2>Live Zero-Key Entity &amp; KYB Sandbox</h2>
+      <h2>Live Zero-Key Entity, Sanctions &amp; KYB Sandbox</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
         <div>
           <label class="mono">Mode</label>
@@ -161,11 +168,12 @@ export function renderHomePage(baseUrl = CANONICAL_URL) {
             <option value="cnpj">Brazil CNPJ Audit ($0.002 live / Free preview)</option>
             <option value="lei">Global GLEIF LEI ($0.003 live / Free preview)</option>
             <option value="kyb">Composite Vendor KYB ($0.004 live / Free preview)</option>
+            <option value="sanctions">OFAC SDN &amp; UN Sanctions ($0.05 live / Free preview)</option>
           </select>
         </div>
         <div>
-          <label class="mono">CNPJ / LEI / Company Query</label>
-          <input id="ep-id" value="${DEFAULT_SAMPLE_CNPJ}" placeholder="CNPJ (00000000000191) or LEI (HWUPKR0MPOU8FGXBT394)" />
+          <label class="mono">CNPJ / LEI / Entity / 0x Wallet</label>
+          <input id="ep-id" value="${DEFAULT_SAMPLE_CNPJ}" placeholder="CNPJ, LEI, LAZARUS GROUP, or 0x..." />
         </div>
         <div>
           <label class="mono">Vendor Domain (KYB mode)</label>
@@ -223,7 +231,8 @@ export function renderHomePage(baseUrl = CANONICAL_URL) {
 
 # Local stdio MCP or CLI:
 npx -y github:gewenbo01-debug/entitypulse-x402 --cnpj ${DEFAULT_SAMPLE_CNPJ}
-npx -y github:gewenbo01-debug/entitypulse-x402 --lei ${DEFAULT_SAMPLE_LEI}</pre>
+npx -y github:gewenbo01-debug/entitypulse-x402 --lei ${DEFAULT_SAMPLE_LEI}
+npx -y github:gewenbo01-debug/entitypulse-x402 --sanctions "${DEFAULT_SAMPLE_SANCTIONS_QUERY}"</pre>
       <p>
         Guides: ${ENTITY_GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}
       </p>
@@ -249,6 +258,9 @@ npx -y github:gewenbo01-debug/entitypulse-x402 --lei ${DEFAULT_SAMPLE_LEI}</pre>
         else if (mode === "lei") {
           if (/^[A-Za-z0-9]{20}$/.test(val)) params.set("lei", val);
           else params.set("query", val || "Apple Inc.");
+        } else if (mode === "sanctions") {
+          if (/^0x[0-9a-fA-F]{40}$/.test(val)) params.set("address", val);
+          else params.set("query", val || "${DEFAULT_SAMPLE_SANCTIONS_QUERY}");
         } else {
           const digits = val.replace(/\\D/g, "");
           if (digits.length === 14) params.set("cnpj", digits);

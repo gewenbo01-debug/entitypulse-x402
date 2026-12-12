@@ -1,6 +1,6 @@
-# EntityPulse x402 · Brazil CNPJ, Global GLEIF LEI & Vendor KYB API
+# EntityPulse x402 · Brazil CNPJ, Global GLEIF LEI, OFAC/UN Sanctions & Vendor KYB API
 
-Zero-API-key corporate entity verification and vendor KYB trust auditor powered by dual-provider Brazil Receita Federal failover (`BrasilAPI` + `CNPJ.ws`), official `GLEIF v1` ISO 17442 LEI lookup, and SSRF-guarded domain MX/SPF/DMARC/TLS probing.
+Zero-API-key corporate entity verification, official US Treasury OFAC SDN + UN Sanctions & Crypto Wallet screening (20,643 entries / 521 wallets), dual-provider Brazil Receita Federal failover (`BrasilAPI` + `CNPJ.ws`), official `GLEIF v1` ISO 17442 LEI lookup, and SSRF-guarded domain MX/SPF/DMARC/TLS probing.
 
 ## Links
 
@@ -16,11 +16,13 @@ Zero-API-key corporate entity verification and vendor KYB trust auditor powered 
 - `GET /api/entity/cnpj?cnpj=00000000000191` — `$0.002` USDC (Brazil CNPJ status, QSA shareholders & CNAE)
 - `GET /api/entity/lei?lei=HWUPKR0MPOU8FGXBT394` — `$0.003` USDC (Global GLEIF LEI status & renewal audit)
 - `GET /api/entity/kyb?lei=HWUPKR0MPOU8FGXBT394&domain=psyverse.fun` — `$0.004` USDC (Composite entity + DNS/TLS KYB verdict)
+- `GET /api/entity/sanctions?query=LAZARUS%20GROUP` — `$0.05` USDC (Official OFAC SDN + UN Sanctions & 0x/BTC/TRX wallet screening)
 
 ## Local CLI / stdio MCP
 
 ```bash
 npx -y github:gewenbo01-debug/entitypulse-x402 --sample
 npx -y github:gewenbo01-debug/entitypulse-x402 --cnpj 00000000000191
+npx -y github:gewenbo01-debug/entitypulse-x402 --sanctions "LAZARUS GROUP"
 npx -y github:gewenbo01-debug/entitypulse-x402 --stdio
 ```

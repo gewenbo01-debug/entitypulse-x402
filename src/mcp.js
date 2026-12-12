@@ -6,6 +6,7 @@ import {
   DEFAULT_SAMPLE_CNPJ,
   DEFAULT_SAMPLE_DOMAIN,
   DEFAULT_SAMPLE_LEI,
+  DEFAULT_SAMPLE_SANCTIONS_QUERY,
   PRICING,
   SERVICE_ID,
   SERVICE_NAME,
@@ -25,6 +26,7 @@ import {
   verifyBrazilCnpj,
   verifyGlobalLei,
 } from "./entityEngine.js";
+import { getSampleSanctions, screenSanctions, validateSanctionsInput } from "./sanctionsEngine.js";
 import { buildPaymentRequiredBody, extractPaymentHeader, verifyAndSettleX402 } from "./x402.js";
 
 const TOOL_LIST = [
@@ -151,6 +153,47 @@ const TOOL_LIST = [
         lei: { type: "string" },
         query: { type: "string" },
         domain: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "screen_global_sanctions",
+    description:
+      "Screen an entity name, alias, or crypto wallet address (0x/BTC/TRX) against 20,643+ official US Treasury OFAC SDN & UN Consolidated Sanctions entries (or pass sample=true).",
+    annotations: {
+      title: "OFAC SDN & UN Sanctions Screening",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        query: { type: "string", description: "Entity or individual name to screen" },
+        address: { type: "string", description: "Optional EVM/BTC/TRX wallet address to screen" },
+        sample: { type: "boolean", description: "Return calibrated sample without args" },
+      },
+    },
+  },
+  {
+    name: "screen_global_sanctions_paid",
+    description:
+      "Paid x402 endpoint ($0.05 Base USDC): official US Treasury OFAC SDN & UN Consolidated Sanctions + Crypto Wallet screening with SHA-256 auditReceipt.",
+    annotations: {
+      title: "Paid OFAC & UN Sanctions Screening (x402)",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        query: { type: "string", description: "Entity or individual name to screen" },
+        address: { type: "string", description: "Optional EVM/BTC/TRX wallet address to screen" },
       },
     },
   },
@@ -315,6 +358,26 @@ export async function handleMcpRequest(rpc, { baseUrl = "https://entity.psyverse
               query: args.query,
               domain: normalizeDomain(args.domain),
             }),
+        });
+        return { jsonrpc: "2.0", id, result: out };
+      }
+      if (name === "screen_global_sanctions") {
+        if (args.sample) return { jsonrpc: "2.0", id, result: toolResult(getSampleSanctions()) };
+        const q = args.query || (!args.address ? DEFAULT_SAMPLE_SANCTIONS_QUERY : "");
+        const err = validateSanctionsInput({ query: q, address: args.address });
+        if (err) return { jsonrpc: "2.0", id, result: toolResult({ error: err }, true) };
+        return { jsonrpc: "2.0", id, result: toolResult(screenSanctions({ query: q, address: args.address })) };
+      }
+      if (name === "screen_global_sanctions_paid") {
+        const err = validateSanctionsInput({ query: args.query, address: args.address });
+        if (err) return { jsonrpc: "2.0", id, result: toolResult({ error: err }, true) };
+        const out = await runPaidMcpTool({
+          headers,
+          baseUrl,
+          pathname: "/api/entity/sanctions",
+          amountAtomic: PRICING.sanctionsAtomic,
+          description: "Official OFAC SDN + UN Sanctions & Crypto Wallet Screening ($0.05 Base USDC)",
+          runner: () => screenSanctions({ query: args.query, address: args.address }),
         });
         return { jsonrpc: "2.0", id, result: out };
       }

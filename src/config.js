@@ -4,7 +4,7 @@
 
 export const SERVICE_ID = "entitypulse-x402";
 export const SERVICE_NAME = "EntityPulse x402";
-export const SERVICE_VERSION = "1.0.0";
+export const SERVICE_VERSION = "1.1.0";
 export const CANONICAL_URL = "https://entity.psyverse.fun";
 export const GITHUB_REPO_URL = "https://github.com/gewenbo01-debug/entitypulse-x402";
 export const GLAMA_CONNECTOR_URL =
@@ -26,6 +26,7 @@ export const PRICING = {
   cnpjAtomic: "2000", // $0.002 USDC on Base
   leiAtomic: "3000", // $0.003 USDC on Base
   kybAtomic: "4000", // $0.004 USDC on Base
+  sanctionsAtomic: "50000", // $0.05 USDC on Base (75% cheaper than $0.20 OFAC competitors)
   kitUsd: 19,
   kitAtomic: 19_000_000,
 };
@@ -37,6 +38,8 @@ export const GLEIF_API_URL = "https://api.gleif.org/api/v1/lei-records";
 export const DEFAULT_SAMPLE_CNPJ = "00000000000191"; // Banco do Brasil S.A.
 export const DEFAULT_SAMPLE_LEI = "HWUPKR0MPOU8FGXBT394"; // Apple Inc.
 export const DEFAULT_SAMPLE_DOMAIN = "psyverse.fun";
+export const DEFAULT_SAMPLE_SANCTIONS_QUERY = "LAZARUS GROUP";
+export const DEFAULT_SAMPLE_SANCTIONS_WALLET = "0x098B716B8Aaf21512996dC57EB0615e2383E2f96";
 
 export const EVM_PAYMENT_CHAINS = {
   base: {
@@ -193,6 +196,22 @@ export const ENTITY_GUIDES = [
       {
         q: "How do I unlock the $19 kit ZIP with crypto or PayPal?",
         a: "Send $19 USDC/USDT on Base, Arbitrum, Polygon, Optimism, or Ethereum to gewenbo.eth and verify the txHash in /api/verify-tx, or pay via PayPal.",
+      },
+    ],
+  },
+  {
+    slug: "ofac-un-sanctions-screening-api",
+    title: "Zero-Key OFAC SDN & UN Sanctions Screening API for AI Agents and Stablecoin Payouts",
+    summary:
+      "Screen counterparties, aliases, and EVM/BTC/TRX crypto wallet addresses against 20,643+ official US Treasury OFAC SDN and UN Security Council entries for $0.05/call.",
+    faq: [
+      {
+        q: "Which official sanctions lists does /api/entity/sanctions screen?",
+        a: "It screens the bundled official US Treasury OFAC SDN + ALT alias list (19,635 entries, 521 digital currency addresses) and UN Security Council Consolidated List (1,008 entries).",
+      },
+      {
+        q: "Can AI payout agents screen 0x crypto wallets in O(1) time before sending USDC?",
+        a: "Yes. Pass address=0x... or query=<wallet/entity> to /api/entity/sanctions or screen_global_sanctions MCP tool for instant wallet and fuzzy name screening with SHA-256 receipts.",
       },
     ],
   },

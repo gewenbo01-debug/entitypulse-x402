@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 import readline from "node:readline";
-import { DEFAULT_SAMPLE_CNPJ, DEFAULT_SAMPLE_DOMAIN, DEFAULT_SAMPLE_LEI } from "../src/config.js";
+import {
+  DEFAULT_SAMPLE_CNPJ,
+  DEFAULT_SAMPLE_DOMAIN,
+  DEFAULT_SAMPLE_LEI,
+  DEFAULT_SAMPLE_SANCTIONS_QUERY,
+} from "../src/config.js";
 import {
   auditVendorKyb,
   getSampleCnpj,
@@ -9,6 +14,7 @@ import {
   verifyBrazilCnpj,
   verifyGlobalLei,
 } from "../src/entityEngine.js";
+import { getSampleSanctions, screenSanctions } from "../src/sanctionsEngine.js";
 import { handleMcpRequest } from "../src/mcp.js";
 
 const args = process.argv.slice(2);
@@ -31,11 +37,16 @@ if (args.includes("--stdio")) {
 } else if (args.includes("--sample")) {
   console.log(
     JSON.stringify(
-      { cnpj: getSampleCnpj(), lei: getSampleLei(), kyb: getSampleKyb() },
+      { cnpj: getSampleCnpj(), lei: getSampleLei(), kyb: getSampleKyb(), sanctions: getSampleSanctions() },
       null,
       2
     )
   );
+} else if (args.includes("--sanctions")) {
+  const idx = args.indexOf("--sanctions");
+  const val = args[idx + 1] && !args[idx + 1].startsWith("--") ? args[idx + 1] : DEFAULT_SAMPLE_SANCTIONS_QUERY;
+  const isWallet = /^0x[0-9a-fA-F]{40}$/.test(val.trim());
+  console.log(JSON.stringify(screenSanctions(isWallet ? { address: val } : { query: val }), null, 2));
 } else if (args.includes("--cnpj")) {
   const idx = args.indexOf("--cnpj");
   const cnpj = args[idx + 1] && !args[idx + 1].startsWith("--") ? args[idx + 1] : DEFAULT_SAMPLE_CNPJ;
@@ -56,5 +67,6 @@ Usage:
   entitypulse-x402 --cnpj [14-digit-CNPJ]
   entitypulse-x402 --lei [20-char-LEI or Company Name]
   entitypulse-x402 --kyb [domain]
+  entitypulse-x402 --sanctions [name or 0x wallet]
   entitypulse-x402 --stdio`);
 }

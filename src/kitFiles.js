@@ -7,14 +7,15 @@ export function buildEntityPulseKitFiles() {
   return [
     {
       name: "README.md",
-      content: `# EntityPulse KYB Guard Kit v1.0
+      content: `# EntityPulse KYB & Sanctions Guard Kit v1.1
 
 Zero-dependency Node.js production modules for:
 1. Receita Federal Brazil CNPJ mod-11 check-digit validation + BrasilAPI/CNPJ.ws failover
 2. Global ISO 17442 GLEIF LEI ISO-7064 mod 97-10 checksum validator
 3. SSRF-safe domain MX/SPF/DMARC/TLS trust scoring
-4. Streamable HTTP & stdio MCP tool definitions
-5. x402 Base USDC payment middleware
+4. Offline/O(1) OFAC SDN + UN Sanctions name & crypto wallet matcher
+5. Streamable HTTP & stdio MCP tool definitions
+6. x402 Base USDC payment middleware
 
 Built by gewenbo.eth (https://entity.psyverse.fun)
 `,
@@ -121,9 +122,10 @@ export async function probeDomainDns(domain) {
     {
       name: "kyb-risk-scorer.mjs",
       content: `/** Deterministic KYB scoring gate for autonomous vendor payout approval. */
-export function evaluateVendorKyb({ isActiveEntity = true, regStatus = "ISSUED", hasSpf = true, hasDmarc = true, tlsValid = true }) {
+export function evaluateVendorKyb({ isActiveEntity = true, regStatus = "ISSUED", hasSpf = true, hasDmarc = true, tlsValid = true, sanctionsHit = false }) {
   let score = 100;
   const flags = [];
+  if (sanctionsHit) { return { score: 0, verdict: "BLOCK", flags: ["SANCTIONS_HIT"] }; }
   if (!isActiveEntity) { score -= 60; flags.push("INACTIVE_ENTITY"); }
   if (regStatus === "LAPSED") { score -= 20; flags.push("LAPSED_RENEWAL"); }
   if (!tlsValid) { score -= 35; flags.push("INVALID_TLS"); }
@@ -131,6 +133,20 @@ export function evaluateVendorKyb({ isActiveEntity = true, regStatus = "ISSUED",
   if (!hasDmarc) { score -= 15; flags.push("MISSING_DMARC"); }
   score = Math.max(0, score);
   return { score, verdict: score >= 80 ? "PASS" : score >= 55 ? "REVIEW" : "BLOCK", flags };
+}
+`,
+    },
+    {
+      name: "sanctions-wallet-guard.mjs",
+      content: `/** Minimal normalized OFAC/UN entity & EVM/BTC/TRX wallet pre-payout screener. */
+export function normalizeText(s) {
+  return String(s || "").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+}
+export function checkBlocklist({ query = "", address = "", blocklist = [] }) {
+  const q = normalizeText(query);
+  const a = String(address || "").trim().toLowerCase();
+  const hits = blocklist.filter((e) => (a && (e.wallets || []).some((w) => w.toLowerCase() === a)) || (q && normalizeText(e.name) === q));
+  return { blocked: hits.length > 0, matches: hits };
 }
 `,
     },

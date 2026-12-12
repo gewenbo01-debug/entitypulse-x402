@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { spawnSync } from "node:child_process";
 import { validateCnpj, validateLei, validatePublicDomain } from "../src/entityEngine.js";
+import { screenSanctions, validateSanctionsInput } from "../src/sanctionsEngine.js";
+import { buildX402Catalog } from "../src/discovery.js";
 import { handleMcpRequest } from "../src/mcp.js";
 import { routeRequest } from "../src/router.js";
 import { buildZipBuffer, evaluateReceiptLogs, signKitToken, verifyKitToken } from "../src/txVerifier.js";
@@ -18,6 +20,21 @@ assert.ok(validatePublicDomain("127.0.0.1"));
 assert.ok(validatePublicDomain("localhost"));
 assert.ok(validatePublicDomain("169.254.169.254"));
 assert.ok(validatePublicDomain("metadata.google.internal"));
+assert.equal(validateSanctionsInput({ query: "LAZARUS GROUP" }), null);
+assert.ok(validateSanctionsInput({ query: "a" }));
+
+const sHit = screenSanctions({ query: "LAZARUS GROUP" });
+assert.equal(sHit.matched, true);
+assert.equal(sHit.verdict, "BLOCK_SANCTIONED");
+assert.equal(sHit.matches[0].id, "OFAC-27307");
+
+const wHit = screenSanctions({ address: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96" });
+assert.equal(wHit.matched, true);
+assert.equal(wHit.matches[0].matchType, "EXACT_WALLET");
+
+const clearHit = screenSanctions({ query: "Psyverse Open Research Lab" });
+assert.equal(clearHit.matched, false);
+assert.equal(clearHit.verdict, "PASS_CLEAR");
 
 // 2. ZIP & HMAC license token
 const zip = buildZipBuffer();
@@ -61,7 +78,7 @@ try {
   const headSitemap = await fetch(`${base}/sitemap.xml`, { method: "HEAD" });
   assert.equal(headSitemap.status, 200);
 
-  for (const ep of ["/api/entity/cnpj", "/api/entity/lei", "/api/entity/kyb"]) {
+  for (const ep of ["/api/entity/cnpj", "/api/entity/lei", "/api/entity/kyb", "/api/entity/sanctions"]) {
     const r402 = await fetch(`${base}${ep}`);
     assert.equal(r402.status, 402, `${ep} must return 402-first`);
     assert.ok(r402.headers.get("payment-required"));
@@ -72,8 +89,17 @@ try {
   const kybJson = await sampleKyb.json();
   assert.equal(kybJson.verdict, "PASS_LOW_RISK");
 
+  const sampleSanctions = await fetch(`${base}/api/sample/sanctions`);
+  assert.equal(sampleSanctions.status, 200);
+  const sancJson = await sampleSanctions.json();
+  assert.equal(sancJson.verdict, "BLOCK_SANCTIONED");
+
+  const x402Catalog = buildX402Catalog(base);
+  assert.equal(x402Catalog.resources.length, 4);
+  assert.ok(Array.isArray(x402Catalog.accepts) && x402Catalog.accepts.length === 1);
+
   const mcpList = await handleMcpRequest({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
-  assert.equal(mcpList.result.tools.length, 6);
+  assert.equal(mcpList.result.tools.length, 8);
   for (const t of mcpList.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true);
     assert.equal(t.inputSchema.additionalProperties, false);

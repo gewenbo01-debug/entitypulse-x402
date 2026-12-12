@@ -10,6 +10,8 @@ import {
   DEFAULT_SAMPLE_CNPJ,
   DEFAULT_SAMPLE_DOMAIN,
   DEFAULT_SAMPLE_LEI,
+  DEFAULT_SAMPLE_SANCTIONS_QUERY,
+  DEFAULT_SAMPLE_SANCTIONS_WALLET,
   ENTITY_GUIDES,
   PAY_TO_ADDRESS,
   PRICING,
@@ -31,6 +33,7 @@ import {
   verifyBrazilCnpj,
   verifyGlobalLei,
 } from "./entityEngine.js";
+import { getSampleSanctions, screenSanctions, validateSanctionsInput } from "./sanctionsEngine.js";
 import { buildLlmsTxt, buildOpenApiSpec, buildX402Catalog } from "./discovery.js";
 import { MCP_TOOLS, handleMcpRequest } from "./mcp.js";
 import { renderBadgeSvg, renderGuidePage, renderHomePage, renderReportPage } from "./pages.js";
@@ -195,7 +198,13 @@ export async function routeRequest(req, res) {
     if (pathname === "/report" && (req.method === "GET" || req.method === "HEAD")) {
       const mode = parsedUrl.searchParams.get("mode") || "cnpj";
       const sample =
-        mode === "lei" ? getSampleLei() : mode === "kyb" ? getSampleKyb() : getSampleCnpj();
+        mode === "lei"
+          ? getSampleLei()
+          : mode === "kyb"
+            ? getSampleKyb()
+            : mode === "sanctions"
+              ? getSampleSanctions()
+              : getSampleCnpj();
       return sendHtml(req, res, 200, renderReportPage(sample, baseUrl));
     }
 
@@ -292,6 +301,10 @@ export async function routeRequest(req, res) {
       return sendJson(req, res, 200, getSampleKyb());
     }
 
+    if (pathname === "/api/sample/sanctions" && (req.method === "GET" || req.method === "HEAD")) {
+      return sendJson(req, res, 200, getSampleSanctions());
+    }
+
     if (pathname === "/api/kit-manifest" && (req.method === "GET" || req.method === "HEAD")) {
       return sendJson(req, res, 200, getKitManifest());
     }
@@ -337,6 +350,14 @@ export async function routeRequest(req, res) {
         const useCnpj = cnpj || (!lei && !query && !domain ? DEFAULT_SAMPLE_CNPJ : "");
         const useDom = domain || (!cnpj && !lei && !query ? DEFAULT_SAMPLE_DOMAIN : "");
         return sendJson(req, res, 200, await auditVendorKyb({ cnpj: useCnpj, lei, query, domain: useDom }));
+      }
+      if (mode === "sanctions") {
+        const q = parsedUrl.searchParams.get("query") || body.query || "";
+        const address = parsedUrl.searchParams.get("address") || body.address || "";
+        const useQ = q || (!address ? DEFAULT_SAMPLE_SANCTIONS_QUERY : "");
+        const err = validateSanctionsInput({ query: useQ, address });
+        if (err) return sendJson(req, res, 400, { error: err });
+        return sendJson(req, res, 200, screenSanctions({ query: useQ, address }));
       }
       const cnpj = parsedUrl.searchParams.get("cnpj") || body.cnpj || DEFAULT_SAMPLE_CNPJ;
       const err = validateCnpj(cnpj);
@@ -457,6 +478,27 @@ export async function routeRequest(req, res) {
                 query,
                 domain: normalizeDomain(domain),
               }),
+      });
+    }
+
+    if (pathname === "/api/entity/sanctions" && (req.method === "GET" || req.method === "POST" || req.method === "HEAD")) {
+      const body = req.method === "POST" ? await readJsonBody(req).catch(() => ({})) : {};
+      const queryVal = parsedUrl.searchParams.get("query") || body.query || "";
+      const addressVal = parsedUrl.searchParams.get("address") || body.address || "";
+      const sample = parsedUrl.searchParams.get("sample") === "1" || body.sample === true;
+      return handlePaidX402Route({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: PRICING.sanctionsAtomic,
+        description: "Official OFAC SDN + UN Sanctions & Crypto Wallet Screening ($0.05 Base USDC)",
+        bazaarMeta: {
+          method: "GET",
+          queryParams: { query: DEFAULT_SAMPLE_SANCTIONS_QUERY, address: DEFAULT_SAMPLE_SANCTIONS_WALLET },
+          outputExample: getSampleSanctions(),
+        },
+        validateInput: () => (sample ? null : validateSanctionsInput({ query: queryVal, address: addressVal })),
+        runner: () => (sample ? getSampleSanctions() : screenSanctions({ query: queryVal, address: addressVal })),
       });
     }
 
