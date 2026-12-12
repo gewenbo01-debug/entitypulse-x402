@@ -1,0 +1,26 @@
+# EntityPulse x402 · Brazil CNPJ, Global GLEIF LEI & Vendor KYB API
+
+Zero-API-key corporate entity verification and vendor KYB trust auditor powered by dual-provider Brazil Receita Federal failover (`BrasilAPI` + `CNPJ.ws`), official `GLEIF v1` ISO 17442 LEI lookup, and SSRF-guarded domain MX/SPF/DMARC/TLS probing.
+
+## Links
+
+- **Live:** [entity.psyverse.fun](https://entity.psyverse.fun)
+- **GitHub:** [github.com/gewenbo01-debug/entitypulse-x402](https://github.com/gewenbo01-debug/entitypulse-x402)
+- **MCP Endpoint:** `https://entity.psyverse.fun/mcp`
+- **Glama Connector:** [glama.ai/mcp/connectors/io.github.gewenbo01-debug/entitypulse-x402](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/entitypulse-x402)
+- **Bundle Hub:** [sovereign-ai.psyverse.fun](https://sovereign-ai.psyverse.fun)
+- **Payment Portal:** [psyverse.fun/payment](https://psyverse.fun/payment)
+
+## Paid x402 Endpoints (Base USDC · `eip155:8453`)
+
+- `GET /api/entity/cnpj?cnpj=00000000000191` — `$0.002` USDC (Brazil CNPJ status, QSA shareholders & CNAE)
+- `GET /api/entity/lei?lei=HWUPKR0MPOU8FGXBT394` — `$0.003` USDC (Global GLEIF LEI status & renewal audit)
+- `GET /api/entity/kyb?lei=HWUPKR0MPOU8FGXBT394&domain=psyverse.fun` — `$0.004` USDC (Composite entity + DNS/TLS KYB verdict)
+
+## Local CLI / stdio MCP
+
+```bash
+npx -y github:gewenbo01-debug/entitypulse-x402 --sample
+npx -y github:gewenbo01-debug/entitypulse-x402 --cnpj 00000000000191
+npx -y github:gewenbo01-debug/entitypulse-x402 --stdio
+```

@@ -1,0 +1,26 @@
+{
+  "name": "entitypulse-x402",
+  "version": "1.0.0",
+  "description": "Zero-API-key Brazil CNPJ Receita Federal verification, Global GLEIF LEI corporate lineage, and vendor KYB + domain trust auditor via x402 Base USDC & MCP.",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "entitypulse-x402": "bin/cli.mjs"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/verify.mjs"
+  },
+  "keywords": [
+    "brazil-cnpj",
+    "receita-federal",
+    "gleif-lei",
+    "kyb-verification",
+    "company-audit",
+    "mcp",
+    "x402",
+    "usdc",
+    "ai-agent"
+  ],
+  "license": "MIT"
+}

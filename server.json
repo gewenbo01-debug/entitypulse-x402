@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gewenbo01-debug/entitypulse-x402",
+  "description": "Zero-key Brazil CNPJ, Global GLEIF LEI & vendor KYB domain trust auditor via x402 Base USDC & MCP.",
+  "repository": {
+    "url": "https://github.com/gewenbo01-debug/entitypulse-x402",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://entity.psyverse.fun/mcp"
+    }
+  ]
+}
