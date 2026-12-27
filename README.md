@@ -1,5 +1,7 @@
 # EntityPulse x402 · Brazil CNPJ, Global GLEIF LEI, OFAC/UN Sanctions & Vendor KYB API
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gewenbo01-debug-entitypulse-x402-7b4fb0e3/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gewenbo01-debug-entitypulse-x402-7b4fb0e3)
+
 Zero-API-key corporate entity verification, official US Treasury OFAC SDN + UN Sanctions & Crypto Wallet screening (20,643 entries / 521 wallets), dual-provider Brazil Receita Federal failover (`BrasilAPI` + `CNPJ.ws`), official `GLEIF v1` ISO 17442 LEI lookup, and SSRF-guarded domain MX/SPF/DMARC/TLS probing.
 
 ## Links
